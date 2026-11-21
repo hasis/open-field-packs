@@ -10,11 +10,14 @@ The finished pack files of [open-field](https://github.com/LaP0573/open-field), 
 
 ## The packs
 
+Branch `hasis-012` (not released): 8 tracks 11, fx train 17 and tape train 11 are built from open-field's branch `hasis-012`, with its base 31 (`builder/base.pack` there); lfo and sidechain are the 0.12 release's files. Built on a computer only, not yet tried on a unit.
+
 | Pack | What it does | Category | Version | Needs | Size | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |
-| [8 tracks.pack](8%20tracks.pack) | Eight tape tracks instead of four, on the tape and in the mixer. | tape | 10 | base.pack, level 7 | 106,548 bytes | `4779bda0d21fc61245aebd1e434011d0c341a91e3ba16f37c759e1264c2da666` |
-| [fx train.pack](fx%20train.pack) | A chain of effects on every sound, with its presets kept as files. | effects | 16 | base.pack, level 8 | 505,416 bytes | `bc88433ed295383944bc62d84452db226ea7d35f19565652d3338b3dcd1126ee` |
+| [8 tracks.pack](8%20tracks.pack) | Eight tape tracks instead of four, on the tape and in the mixer. | tape | 11 | base.pack, level 7 | 107,460 bytes | `66573b55151ea0abefbe89e0a3f7fb7ed4a27f7e1f41a49ceb68baa70c8b6987` |
+| [fx train.pack](fx%20train.pack) | A chain of effects on every sound, with its presets kept as files. | effects | 17 | base.pack, level 8 | 506,328 bytes | `6d2d97662d528007e5016eb4b5b5285acc540bcc6eb74005bfdf32c14acb25f4` |
 | [lfo.pack](lfo.pack) | Four LFOs on every sound, with their page and their presets. | modulation | 11 | base.pack, level 4 | 430,318 bytes | `62d6464407751dd9556d4e59462e31d7c87acd8b77c6f91682a65f45035baee4` |
+| [tape train.pack](tape%20train.pack) | Up to four effects on each tape track, kept with the tape. With 8 tracks: 8 tracks 11 or later. | effects | 11 | base.pack, level 7 | 32,826 bytes | `a305eec98a883d24f5b528287ab0c2c5fd0b52eb875c23cc9d41e44c18e3245c` |
 | [sidechain.pack](sidechain.pack) | One tape track ducks another, set on a page under shift and the mixer key. | mixer | 10 | base.pack, level 7 | 107,850 bytes | `2268639259142f81e703c24d6446e3be74406a6d5ce708b21b964cd8232f723e` |
 
 `base.pack`, the shared pack every other one needs, is not here: it lies beside the install page in the open-field repository (`builder/base.pack`), and the install page puts it on every unit it installs.
