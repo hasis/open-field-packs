@@ -99,6 +99,13 @@ static const char LOG_FILE[] = "../src/main/ctls/op1f_tape_mix.cpp";
 
 // Stock's layout, so that 0x11b01eb0 + 4k, + 4(k + 4) and 0x11b01ed0 + 4k with k = index(op1f_ext_params) + j
 // are the volume, pan and mute gain of track 4 + j (build_b_record.s computes k).
+// Exported (recipe "exports", 8 tracks 12) for a pack that paints the mixer page of tracks 5-8 itself, imported as
+// optional, all three data:
+//   op1f_mixer_page  one byte: 1 while the mixer's page of tracks 5-8 is shown (the mixer key held on the levels page);
+//   op1f_ext_params  12 words: the volumes of tracks 5-8, their pans, their mute gains (0 = muted), in stock's Q31 law;
+//   op1f_ext_vu      4 words of 16 bits: the block peaks of tracks 5-8, as stock's W[0x11905a34 + 2t]. Read and
+//                    cleared by this pack as stock's are (the mixer screen every frame while the page is shown, the
+//                    frame hook's log once a second): a reader takes the highest it sees a block and never writes.
 extern "C" i32 op1f_ext_params[3 * EXT_TRACKS] asm("op1f_ext_params") __attribute__((aligned(16)));
 i32 op1f_ext_params[3 * EXT_TRACKS] = {
     UNIT, UNIT, UNIT, UNIT,             // volumes
@@ -214,6 +221,24 @@ extern "C" int op1f_ext_mix_toggle_mute(int track) {
         --mute_log_budget;
         STOCK_LOG(3, LOG_FILE, 2, "track %d %s", track + 1, ext_muted[j] ? "muted" : "unmuted");
     }
+    return 1;
+}
+
+// Exported (recipe "exports", 8 tracks 11) for other packs: the mute of track 4..7 (tracks 5-8), read and set
+// quietly (no flash, no log; the strip and the audio follow as for the mute key). get: 1 muted, 0 not, -1 not a
+// track of this pack. set: 1 done, 0 not a track of this pack. Other packs import these two names as optional.
+extern "C" int op1f_ext_mute_get(int track) asm("op1f_ext_mute_get");
+extern "C" int op1f_ext_mute_get(int track) {
+    int j = ext_index(track);
+    return j < 0 ? -1 : ext_muted[j] != 0;
+}
+extern "C" int op1f_ext_mute_set(int track, int on) asm("op1f_ext_mute_set");
+extern "C" int op1f_ext_mute_set(int track, int on) {
+    int j = ext_index(track);
+    if (j < 0) return 0;
+    ext_muted[j] = (unsigned char)(on != 0);
+    op1f_ext_params[2 * EXT_TRACKS + j] = on ? 0 : UNIT;
+    ++op1f_ext_mix_changes;
     return 1;
 }
 

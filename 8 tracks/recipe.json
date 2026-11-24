@@ -1,7 +1,7 @@
 {
-  "about": "Tape tracks 5 to 8: recording, playback, mixing, editing, undo, the disk mode's track files, the screens for eight tracks, a held track key's solo over all eight; and tapes whose files the original firmware still reads. Needs the base (base.pack) and nothing else; works together with the sidechain when that pack is there.",
+  "about": "Tape tracks 5 to 8: recording, playback, mixing, editing, undo, the disk mode's track files, the screens for eight tracks, a held track key's solo over all eight; and tapes whose files the original firmware still reads. Needs the base (base.pack) and nothing else; works together with the sidechain when that pack is there. 8 tracks 13 (hasis): exports for other packs (op1f_ext_mute_get/set, op1f_ext_params, op1f_ext_records, op1f_ext_vu, op1f_mixer_page, op1f_sums_ours, all imported as optional), tracks 5 to 8's effect trains (weak calls op1f_tapetrain_block / op1f_tapetrain_ext_block, offered by snowtrain), and with the pack pitchlock there tracks 5 to 8 keep their key (a weak call of op1f_pitchlock_ext once a block).",
   "name": "8 tracks",
-  "version": 11,
+  "version": 13,
   "interface": 2,
   "build": "build_r6g_8_tracks",
   "sources": [
@@ -45,12 +45,30 @@
       "name": "sidechain",
       "interface": 2,
       "needed": false
+    },
+    {
+      "name": "tape train",
+      "interface": 1,
+      "needed": false
+    },
+    {
+      "name": "pitchlock",
+      "interface": 1,
+      "needed": false
     }
   ],
   "serves": [
     "sidechain"
   ],
-  "exports": [],
+  "exports": [
+    "op1f_ext_mute_get",
+    "op1f_ext_mute_set",
+    "op1f_ext_params",
+    "op1f_ext_records",
+    "op1f_ext_vu",
+    "op1f_mixer_page",
+    "op1f_sums_ours"
+  ],
   "pictures": [
     {
       "name": "tape.svg",
