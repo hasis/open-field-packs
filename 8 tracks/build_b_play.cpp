@@ -111,7 +111,8 @@ enum {
 extern "C" u32 op1f_cache_tracks asm("op1f_cache_tracks");           // 8 with the two-region cache, 4 after the fallback
 extern "C" i32 op1f_ext_params[12] asm("op1f_ext_params");           // B3a (build_b_mix.cpp): volumes [0..3], pans [4..7], mute gains [8..11] of tracks 5-8
 extern "C" u16 op1f_ext_vu[4] asm("op1f_ext_vu");                   // B3a: per-track peaks of tracks 5-8, as stock's W[0x11905a34 + 2t]
-extern "C" i32 op1f_ext_loop_buffer[XFADE_TRACKS][LOOP_BUFFER_FRAMES * 2] asm("op1f_ext_loop_buffer");   // B3b (build_b_xfade.cpp)
+#include "build_w_work.h"                                         // 8 tracks 14: the windows and the loop buffers in working memory
+#define op1f_ext_loop_buffer ((i32 (*)[LOOP_BUFFER_FRAMES * 2])(work_base + WORK_LOOP))   // B3b (build_b_xfade.cpp fills it); read only with a valid bit set
 extern "C" u32 op1f_ext_xfade_valid asm("op1f_ext_xfade_valid");               // B3b: bit j = the buffer of track 4 + j is computed
 extern "C" void op1f_ext_xfade_compute(i32 loop_a, i32 loop_b) asm("op1f_ext_xfade_compute");
 #define XFADE_FLAG (*(volatile unsigned char*)0x8400129du)                     // B3b: read_block's "near a loop point" flag (0x8fc21864 / 0x8fc21878)
@@ -143,7 +144,8 @@ u32 op1f_ext_play_tracks;
 extern "C" u32 op1f_ext_loop_blocks asm("op1f_ext_loop_blocks");       // B3b: blocks that took frames from the loop buffers
 u32 op1f_ext_loop_blocks;
 
-static i32 ext_window[EXT_TRACKS][WINDOW_FRAMES * 2] __attribute__((aligned(8)));   // interleaved left, right per frame
+static i32 (*ext_window)[WINDOW_FRAMES * 2];                        // [EXT_TRACKS] of them, interleaved left, right per frame; 8 tracks 14: in working memory, set by op1f_read_block_ext before any use
+static_assert(WORK_WINDOW + EXT_TRACKS * WINDOW_FRAMES * 2 * sizeof(i32) <= WORK_LOOP && WORK_LOOP + XFADE_TRACKS * LOOP_BUFFER_FRAMES * 2 * sizeof(i32) <= WORK_XSTAGE, "build_w_work.h");
 static i32 ext_gain[EXT_TRACKS][4];                                 // B3a: the ramped gain matrix per track: L->L, R->L, R->R, L->R
 static u32 ext_count;                                               // frames the current window holds
 static u32 ext_any[EXT_TRACKS];                                     // OR of every sample copied into a track's window (B1b, per track since F1)
@@ -317,7 +319,8 @@ extern "C" int op1f_read_block_ext(int speed, void* state, int rolling) {
     if (&op1f_duck_detect != 0) op1f_duck_detect(speed, w0);        // Build G: the detector over this block's frames
     ext_count = 0;
     for (u32 t = 0; t < EXT_TRACKS; ++t) { ext_any[t] = 0; ext_filled[t] = 0; }
-    if (op1f_cache_tracks >= ALL_TRACKS) {
+    if (op1f_cache_tracks >= ALL_TRACKS && ext_work()) {             // 8 tracks 14: no windows before the working memory: tracks 5-8 silent
+        ext_window = (i32 (*)[WINDOW_FRAMES * 2])(work_base + WORK_WINDOW);
         int frames_per_block = speed >> 21;                          // as stock: EXTRACT of bits 21.. of the speed
         if (frames_per_block < 0) frames_per_block = -frames_per_block;
         u32 wanted = (u32)frames_per_block + WINDOW_LEAD;

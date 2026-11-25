@@ -6,7 +6,7 @@ This page is for people who write packs. If you just want to play them, the [REA
 
 | Pack | What it does | Category | Version | Needs | Sources | Size | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [8 tracks.pack](8%20tracks.pack) | Eight tape tracks instead of four, on the tape and in the mixer. | tape | 13 | base.pack, level 7 | [`8 tracks/`](8%20tracks) | 111,672 bytes | `81fd1a5d3fb2efc91b90e49357c3fb39693ad8f0ae527ffe3bdda76eebf05245` |
+| [8 tracks.pack](8%20tracks.pack) | Eight tape tracks instead of four, on the tape and in the mixer. | tape | 14 | base.pack, level 7 | [`8 tracks/`](8%20tracks) | 112,080 bytes | `42e372c20358382244225d5956d9582d8b5a4b80fe69fdba26ee0547bc7c2890` |
 | [fx train.pack](fx%20train.pack) | A chain of effects on every sound, with its presets kept as files. | effects | 17 | base.pack, level 8 | [`fx train/`](fx%20train) | 508,460 bytes | `d02ff1b4aba79ea3b5cbfd674c178138fa272d71f2dddf7aeffd5dd9656b147d` |
 | [lfo.pack](lfo.pack) | Four LFOs on every sound, with their page and their presets. | modulation | 11 | base.pack, level 4 | [`lfo/`](lfo) | 430,318 bytes | `62d6464407751dd9556d4e59462e31d7c87acd8b77c6f91682a65f45035baee4` |
 | [sidechain.pack](sidechain.pack) | One tape track ducks another, set on a page under shift and the mixer key. | mixer | 10 | base.pack, level 7 | [`sidechain/`](sidechain) | 107,850 bytes | `2268639259142f81e703c24d6446e3be74406a6d5ce708b21b964cd8232f723e` |

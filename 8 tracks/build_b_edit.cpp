@@ -118,8 +118,17 @@ u32 op1f_ext_drops;
 u32 op1f_ext_clears;
 u32 op1f_ext_edit_refusals;
 
-static i32 stage_a[PIECE_FRAMES * 2] __attribute__((aligned(32)));   // the destination, or the lifted frames
-static i32 stage_b[PIECE_FRAMES * 2] __attribute__((aligned(32)));   // a source, or zeros
+#include "build_w_work.h"
+static i32* stage_a;                // the destination, or the lifted frames   (8 tracks 14: both in working memory,
+static i32* stage_b;                // a source, or zeros                       PIECE_FRAMES * 2 words each)
+static_assert(PIECE_FRAMES * 2 * sizeof(i32) == WORK_STAGE_B - WORK_STAGE_A && WORK_STAGE_B + PIECE_FRAMES * 2 * sizeof(i32) <= WORK_WINDOW, "build_w_work.h");
+static int stages() {               // 0: the working memory is not there yet (the first frames after the start): the edit is refused
+    unsigned char* w = ext_work();
+    if (!w) return 0;
+    stage_a = (i32*)(w + WORK_STAGE_A);
+    stage_b = (i32*)(w + WORK_STAGE_B);
+    return 1;
+}
 static u32 edit_log_budget = LOG_BUDGET;
 static u32 refusal_log_budget = LOG_BUDGET;
 
@@ -267,7 +276,8 @@ static inline i32 shl1_s(i32 a) {                                   // R = Ra <<
 
 // Zeros over [from, to) of an extension track through the extension write (allocating and copying as a write does).
 static int zero_frames(u32 track, i32 from, i32 to) {
-    STOCK_MEMSET(stage_b, 0, sizeof stage_b);
+    if (!stages()) return 0;
+    STOCK_MEMSET(stage_b, 0, PIECE_FRAMES * 2 * sizeof(i32));
     while (from < to) {
         u32 n = (u32)(to - from);
         if (n > PIECE_FRAMES) n = PIECE_FRAMES;
@@ -298,6 +308,10 @@ extern "C" void op1f_lift_ext(u32 track, i32 start, i32 end) asm("op1f_lift_ext"
 extern "C" void op1f_lift_ext(u32 track, i32 start, i32 end) {
     if (!extension_track(track) || start < 0 || !(start < end) || end > MAX_FRAME) {
         refuse("lift", track, start, end);
+        return;
+    }
+    if (!stages()) {
+        refuse("lift (no working memory yet)", track, start, end);
         return;
     }
     if (!source_open(track, 1)) {
@@ -345,6 +359,10 @@ extern "C" void op1f_drop_copy_ext(u32 src, u32 dst, i32 pos, i32 frames) {
         refuse("drop", dst, pos, pos + frames);
         return;
     }
+    if (!stages()) {
+        refuse("drop (no working memory yet)", dst, pos, pos + frames);
+        return;
+    }
     if (frames > MAX_FRAME - pos) frames = MAX_FRAME - pos;
     if (!source_open(src, 0)) {
         refuse("drop (no clipboard store)", dst, pos, pos + frames);
@@ -377,7 +395,7 @@ extern "C" void op1f_drop_mix_ext(const i32* params) {
     const i32* pans = (const i32*)params[5];
     const i32* begin = state ? (const i32*)state[1] : 0;
     const i32* end = state ? (const i32*)state[2] : 0;
-    if (dst >= EIGHT_TRACKS || pos < 0 || frames <= 0 || pos >= MAX_FRAME || !vols || !pans || !begin || end < begin) {
+    if (dst >= EIGHT_TRACKS || pos < 0 || frames <= 0 || pos >= MAX_FRAME || !vols || !pans || !begin || end < begin || !stages()) {
         refuse("drop mix", dst, pos, pos + frames);
         return;
     }
@@ -448,7 +466,7 @@ extern "C" i32 op1f_clip_to_sample_ext(void* sample) {
     const i32* end = CLIPBOARD_VECTOR_END;
     u32 count = clipboard_count();
     short* data = sample ? *(short**)sample : 0;
-    if (!data || count == 0) {
+    if (!data || count == 0 || !stages()) {
         ++op1f_ext_edit_refusals;
         if (refusal_log_budget) {
             --refusal_log_budget;

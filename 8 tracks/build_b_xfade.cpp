@@ -100,8 +100,9 @@ enum {
 };
 static const char LOG_FILE[] = "../src/dsp/op1f_tape_xfade.cpp";
 
-extern "C" i32 op1f_ext_loop_buffer[EXT_TRACKS][LOOP_BUFFER_FRAMES * 2] asm("op1f_ext_loop_buffer");
-i32 op1f_ext_loop_buffer[EXT_TRACKS][LOOP_BUFFER_FRAMES * 2];      // interleaved left, right per frame
+#include "build_w_work.h"                                         // 8 tracks 14: the loop buffers and the stage in working memory
+#define op1f_ext_loop_buffer ((i32 (*)[LOOP_BUFFER_FRAMES * 2])(work_base + WORK_LOOP))   // [EXT_TRACKS], interleaved left, right per frame
+static_assert(WORK_LOOP + EXT_TRACKS * LOOP_BUFFER_FRAMES * 2 * sizeof(i32) <= WORK_XSTAGE && WORK_XSTAGE + STAGE_FRAMES * FRAME_BYTES <= WORK_BYTES, "build_w_work.h");
 extern "C" u32 op1f_ext_xfade_valid asm("op1f_ext_xfade_valid");   // bit j: the buffer of track 4 + j is computed
 extern "C" u32 op1f_ext_xfade_dirty asm("op1f_ext_xfade_dirty");   // bit j: it needs a recompute
 u32 op1f_ext_xfade_valid;
@@ -119,7 +120,6 @@ u32 op1f_ext_edge_fades;
 
 static u32 wait_log_budget = WAIT_LOG_BUDGET;
 static u32 edge_log_budget = EDGE_LOG_BUDGET;
-static unsigned char stage[STAGE_FRAMES * FRAME_BYTES] __attribute__((aligned(32)));
 
 static inline i32 mult_t(i32 a, i32 b) {                            // R = Ra * Rb (T): fraction multiply, truncated
     i32 r;
@@ -277,6 +277,7 @@ static void fade_junction(i32* buffer) {
 extern "C" void op1f_ext_xfade_compute(i32 loop_a, i32 loop_b) asm("op1f_ext_xfade_compute");
 extern "C" void op1f_ext_xfade_compute(i32 loop_a, i32 loop_b) {
     if (loop_b <= loop_a) return;
+    if (!ext_work()) return;                                        // 8 tracks 14: no buffers yet: nothing valid, the dirty mask kept
     if (!loaded_slot_at(loop_a) || !loaded_slot_at(loop_a + XFADE_FRAMES) ||
         !loaded_slot_at(loop_b - 1) || !loaded_slot_at(loop_b - XFADE_FRAMES - 1)) {
         ++op1f_ext_xfade_waits;                                     // stock: a level-1 line, the dirty mask kept
@@ -322,6 +323,9 @@ static void fade_range(u32 track, i32 from, i32 to, int fade_in) {
     }
     u32 count = (u32)(to - from);
     if (count == 0) return;
+    unsigned char* stage = ext_work();                              // 8 tracks 14
+    if (!stage) return;
+    stage += WORK_XSTAGE;
     ++op1f_ext_edge_fades;
     if (edge_log_budget) {
         --edge_log_budget;
